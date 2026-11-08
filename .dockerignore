@@ -1,0 +1,11 @@
+node_modules
+dist
+.git
+.github
+test
+schemas
+spec
+scripts
+*.md
+*.tgz
+.DS_Store

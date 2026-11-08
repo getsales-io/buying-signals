@@ -1,0 +1,64 @@
+{
+  "name": "@getsales/buying-signals",
+  "version": "1.0.0",
+  "description": "JSON Schemas and TypeScript types for GetSales events, plus a small signed receiver that forwards buying signals to Slack or any URL.",
+  "license": "MIT",
+  "author": "GetSales",
+  "homepage": "https://getsales.io/buying-signals/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getsales-io/buying-signals.git"
+  },
+  "keywords": [
+    "getsales",
+    "buying-signals",
+    "sales-signals",
+    "json-schema",
+    "slack",
+    "hmac",
+    "typescript"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schemas/*": "./schemas/*",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "buying-signals": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "schemas",
+    "spec",
+    "README.md",
+    "LICENSE"
+  ],
+  "config": {
+    "image": "getsalesio/buying-signals"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "tsc -p tsconfig.json --noEmit && node scripts/check-text.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "schemas": "node scripts/build-schemas.mjs",
+    "schemas:check": "node scripts/build-schemas.mjs --check",
+    "start": "node dist/bin.js serve",
+    "prepack": "npm run build",
+    "docker:build": "docker build -t \"$npm_package_config_image:$npm_package_version\" ."
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "ajv": "^8.20.0",
+    "typescript": "~6.0.3",
+    "yaml": "^2.9.1"
+  }
+}
