@@ -17,6 +17,8 @@ export const EVENT_TYPES = [
   "workflow-records.exited",
   "workflow-records.paused",
   "workflow-records.resumed",
+  "linkedin-connection-requests.sent",
+  "linkedin-connection-requests.accepted",
   "messages.sent",
   "messages.received",
   "messages.bounced",
@@ -32,7 +34,8 @@ export const EVENT_TYPES = [
   "sender-profiles.created",
   "sender-profiles.deleted",
   "sender-profiles.health-changed",
-  "agents.mode-changed",
+  "sender-profiles.limit-reached",
+  "sender-profiles.limit-released",
   "signals.website-visited",
   "website-sites.broken",
   "website-sites.recovered",
@@ -48,11 +51,11 @@ export const EVENT_FAMILIES = {
   "playtable-runs": ["playtable-runs.finished", "playtable-runs.cancelled"],
   workflows: ["workflows.published"],
   "workflow-records": ["workflow-records.entered", "workflow-records.completed", "workflow-records.failed", "workflow-records.exited", "workflow-records.paused", "workflow-records.resumed"],
+  "linkedin-connection-requests": ["linkedin-connection-requests.sent", "linkedin-connection-requests.accepted"],
   messages: ["messages.sent", "messages.received", "messages.bounced"],
   conversations: ["conversations.created", "conversations.state-changed", "conversations.scenario-changed", "conversations.merged", "conversations.person-linked", "conversations.person-unlinked", "conversations.signals-changed"],
   tasks: ["tasks.created", "tasks.completed"],
-  "sender-profiles": ["sender-profiles.created", "sender-profiles.deleted", "sender-profiles.health-changed"],
-  agents: ["agents.mode-changed"],
+  "sender-profiles": ["sender-profiles.created", "sender-profiles.deleted", "sender-profiles.health-changed", "sender-profiles.limit-reached", "sender-profiles.limit-released"],
   signals: ["signals.website-visited"],
   "website-sites": ["website-sites.broken", "website-sites.recovered"],
   webhooks: ["webhooks.failed"],
@@ -198,8 +201,8 @@ export interface GetSalesWebhookPayloadMap {
     finished_at: string;
     /** Why: user, budget_exhausted, allowance_exhausted, wait_timeout or batch_missing. */
     reason: string;
-    /** Credits the run had spent before it stopped. */
-    spent_credits: number;
+    /** What the run had spent before it stopped, in US dollars. */
+    spent_usd: number;
     [key: string]: unknown;
   };
   /** A workflow version was published. */
@@ -359,6 +362,56 @@ export interface GetSalesWebhookPayloadMap {
     trace_id: unknown;
     [key: string]: unknown;
   };
+  /** A connection request went from a sender profile to a person (with or without a note). */
+  "linkedin-connection-requests.sent": {
+    /** The fact in the person's activity feed; search_activities reads it back (cr_ac_...). */
+    sid: string;
+    /** The workspace (ts_tm_...). */
+    team_sid: string;
+    /** The person (cr_pp_...). */
+    people_sid: string;
+    /** The sender profile whose LinkedIn account sent the request (ub_sp_...); null when there is none. */
+    sender_profile_sid: string | null;
+    /** The workflow that sent the request (wf_wf_...); null when there is none. */
+    workflow_sid: string | null;
+    /** The person's journey in that workflow (wf_rc_...); null when there is none. */
+    workflow_record_sid: string | null;
+    /** The step of the workflow that sent the request; null outside a workflow. */
+    workflow_step_id: number | null;
+    /** The task that sent the request (wf_tk_...); null when there is none. */
+    workflow_task_sid: string | null;
+    /** The play that sent it (pt_pl_...); null when there is none. */
+    play_sid: string | null;
+    /** Whether a note went with the request; null when it was sent outside a workflow and the fact does not say. The note itself is a message: messages.sent carries it under the same workflow_task_sid. */
+    note_sent: boolean | null;
+    /** When it went: ISO 8601 in UTC to the second, e.g. 2026-11-03T10:15:30+00:00. */
+    sent_at: string;
+    [key: string]: unknown;
+  };
+  /** A person accepted a sender profile's connection request. */
+  "linkedin-connection-requests.accepted": {
+    /** The fact in the person's activity feed; search_activities reads it back (cr_ac_...). */
+    sid: string;
+    /** The workspace (ts_tm_...). */
+    team_sid: string;
+    /** The person (cr_pp_...). */
+    people_sid: string;
+    /** The sender profile whose LinkedIn account sent the request (ub_sp_...); null when there is none. */
+    sender_profile_sid: string | null;
+    /** The workflow that sent the request (wf_wf_...); null when there is none. */
+    workflow_sid: string | null;
+    /** The person's journey in that workflow (wf_rc_...); null when there is none. */
+    workflow_record_sid: string | null;
+    /** The step of the workflow that sent the request; null outside a workflow. */
+    workflow_step_id: number | null;
+    /** The task that sent the request (wf_tk_...); null when there is none. */
+    workflow_task_sid: string | null;
+    /** Whether the request's note reached the thread as its first message at the accept; null when unknown. */
+    note_delivered: boolean | null;
+    /** When they connected: ISO 8601 in UTC to the second, e.g. 2026-11-03T10:15:30+00:00. */
+    accepted_at: string;
+    [key: string]: unknown;
+  };
   /** A message went out. */
   "messages.sent": {
     /** The message (ub_ms_...). */
@@ -379,6 +432,10 @@ export interface GetSalesWebhookPayloadMap {
     workflow_task_sid: string | null;
     /** When it left: ISO 8601 in UTC to the second, e.g. 2026-11-03T10:15:30+00:00. */
     sent_at: string;
+    /** The person the thread is with (cr_pp_...); null while the thread is linked to none (a first inbound can land before its person is linked: conversations.person-linked follows). */
+    person_sid: string | null;
+    /** The sender profile the thread is on (ub_sp_...); null when there is none. */
+    sender_profile_sid: string | null;
     [key: string]: unknown;
   };
   /** A reply or a new inbound message arrived (ids only, never the text). */
@@ -397,6 +454,10 @@ export interface GetSalesWebhookPayloadMap {
     provider_message_sid: string;
     /** When it was written: ISO 8601 in UTC to the second, e.g. 2026-11-03T10:15:30+00:00. */
     created_at: string;
+    /** The person the thread is with (cr_pp_...); null while the thread is linked to none (a first inbound can land before its person is linked: conversations.person-linked follows). */
+    person_sid: string | null;
+    /** The sender profile the thread is on (ub_sp_...); null when there is none. */
+    sender_profile_sid: string | null;
     [key: string]: unknown;
   };
   /** An email bounced. */
@@ -409,6 +470,10 @@ export interface GetSalesWebhookPayloadMap {
     conversation_sid: string;
     /** When it bounced: ISO 8601 in UTC to the second, e.g. 2026-11-03T10:15:30+00:00. */
     bounced_at: string;
+    /** The person the thread is with (cr_pp_...); null while the thread is linked to none (a first inbound can land before its person is linked: conversations.person-linked follows). */
+    person_sid: string | null;
+    /** The sender profile the thread is on (ub_sp_...); null when there is none. */
+    sender_profile_sid: string | null;
     [key: string]: unknown;
   };
   /** A thread was created. */
@@ -641,20 +706,52 @@ export interface GetSalesWebhookPayloadMap {
     team_sid: string;
     /** The LinkedIn channel's new status. */
     linkedin_status: "active" | "reconnect_required" | "stalled" | "disconnected" | "stopped";
-    /** The reason behind a status other than active, up to 255 characters. */
+    /** The reason behind a status other than active, up to 255 characters; null on active. */
     linkedin_status_reason: string | null;
     [key: string]: unknown;
   };
-  /** The AI SDR changed mode. */
-  "agents.mode-changed": {
-    /** The agent (ub_ag_...). */
+  /** A sending cap of a sender profile's LinkedIn account closed: the day's cap filled, or LinkedIn's own quota refused. */
+  "sender-profiles.limit-reached": {
+    /** The sender profile (ub_sp_...). */
     sid: string;
     /** The workspace (ts_tm_...). */
     team_sid: string;
-    /** The new mode. */
-    mode: "copilot" | "autopilot" | "off";
-    /** The mode before. */
-    previous_mode: "copilot" | "autopilot" | "off";
+    /** The sender profile's LinkedIn account (ln_ac_...). */
+    linkedin_account_sid: string | null;
+    /** The action the cap budgets: the outreach action types and the two umbrella buckets. */
+    limit_type: "send_connection_requests" | "send_messages" | "send_inmails" | "visit_profiles" | "react_posts" | "comment_posts" | "endorse_skills" | "networking_general" | "messaging_general";
+    /** The cap's status after it closed: held (the day's cap, until hold_till) or linkedin_blocked (LinkedIn's own quota, until linkedin_quota_hit_till). */
+    status: string | null;
+    /** Why it closed: daily_saturation (the day's cap filled, as it does on a busy day) or linkedin_quota_hit (LinkedIn itself refused an action). Narrow a subscription with filters.where on payload.cause to hear LinkedIn's refusals alone. */
+    cause: string | null;
+    /** Actions of the type done today. */
+    done_today_count: number | null;
+    /** The day's cap for the type. */
+    daily_limit: number | null;
+    /** Nothing of the type goes out before then: ISO 8601 in UTC to the second; null when not set. */
+    hold_till: string | null;
+    /** LinkedIn's own quota refuses until then: ISO 8601 in UTC to the second; null when not set. */
+    linkedin_quota_hit_till: string | null;
+    /** When the cap closed: ISO 8601 in UTC to the second; null when not set. */
+    reached_at: string | null;
+    [key: string]: unknown;
+  };
+  /** A sending cap of a sender profile's LinkedIn account opened again. */
+  "sender-profiles.limit-released": {
+    /** The sender profile (ub_sp_...). */
+    sid: string;
+    /** The workspace (ts_tm_...). */
+    team_sid: string;
+    /** The sender profile's LinkedIn account (ln_ac_...). */
+    linkedin_account_sid: string | null;
+    /** The action the cap budgets: the outreach action types and the two umbrella buckets. */
+    limit_type: "send_connection_requests" | "send_messages" | "send_inmails" | "visit_profiles" | "react_posts" | "comment_posts" | "endorse_skills" | "networking_general" | "messaging_general";
+    /** The cap's status after it opened: active. */
+    status: string | null;
+    /** What opened it: daily_reset (the day turned), expired (the hold ran out) or reset_hold (somebody lifted it). */
+    released_via: string | null;
+    /** When the cap opened: ISO 8601 in UTC to the second; null when not set. */
+    released_at: string | null;
     [key: string]: unknown;
   };
   /** A website visit was tied to a person or a company. */

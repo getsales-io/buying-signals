@@ -9,7 +9,7 @@ workspace: a reply comes in, your AI SDR sorts a conversation, a visit to your s
 matched to a person or a company in your workspace. This repository has three things for
 those events:
 
-- **JSON Schemas** (draft 2020-12) for all 33 event types GetSales sends, generated from the
+- **JSON Schemas** (draft 2020-12) for all 36 event types GetSales sends, generated from the
   GetSales public contract and grouped by family, in [`schemas/`](schemas/). Each one gives
   the event's payload as the contract does: its keys, their types and which of them can be null.
 - **TypeScript types** for the event names, the delivery envelope and the payload of each event.
@@ -32,7 +32,7 @@ unchanged to a URL you own, where your own code decides what to do with it.
 
 ## Which events does GetSales send?
 
-33 event types in 12 families. The family is the part of the name before the dot. The receiver
+36 event types in 12 families. The family is the part of the name before the dot. The receiver
 forwards the five marked as defaults unless you choose others, and `node dist/bin.js events`
 prints the same list.
 
@@ -51,6 +51,8 @@ prints the same list.
 | workflow-records | `workflow-records.exited` | A person left a workflow, removed or by a rule. | |
 | workflow-records | `workflow-records.paused` | A person's journey through a workflow was paused. | |
 | workflow-records | `workflow-records.resumed` | A person's journey through a workflow resumed, after a pause or a failure. | |
+| linkedin-connection-requests | `linkedin-connection-requests.sent` | A connection request went from a sender profile to a person. | |
+| linkedin-connection-requests | `linkedin-connection-requests.accepted` | A person accepted a sender profile's connection request. | |
 | messages | `messages.sent` | A message from your workspace went out. | |
 | messages | `messages.received` | A new inbound message came in, such as a reply to your outreach. | yes |
 | messages | `messages.bounced` | An email bounced. | |
@@ -66,7 +68,8 @@ prints the same list.
 | sender-profiles | `sender-profiles.created` | A sender profile was created. | |
 | sender-profiles | `sender-profiles.deleted` | A sender profile was deleted. | |
 | sender-profiles | `sender-profiles.health-changed` | The status of a sender profile's LinkedIn account changed. | |
-| agents | `agents.mode-changed` | The mode of one of your AI SDR agents changed. | |
+| sender-profiles | `sender-profiles.limit-reached` | A sending limit of a sender profile's LinkedIn account was reached. | |
+| sender-profiles | `sender-profiles.limit-released` | A sending limit of a sender profile's LinkedIn account opened again. | |
 | signals | `signals.website-visited` | A visit to your website was matched to a person or a company in your workspace. | yes |
 | website-sites | `website-sites.broken` | The tracking script on one of your sites stopped reporting. | |
 | website-sites | `website-sites.recovered` | The tracking script on one of your sites reports again. | |
@@ -107,7 +110,9 @@ The body is a fixed envelope, with a few fields of the record the event is about
     "channel": "email",
     "kind": "email",
     "provider_message_sid": "em_ms_Wd5tY8uP2kL6",
-    "created_at": "2026-11-01T09:12:41+00:00"
+    "created_at": "2026-11-01T09:12:41+00:00",
+    "person_sid": "cr_pp_Tq4wE8rY2uI6",
+    "sender_profile_sid": "ub_sp_Ab12Cd34Ef56"
   }
 }
 ```
@@ -116,7 +121,8 @@ The envelope has seven fields, and six of them are always there. `occurred_at` i
 of the change itself, equal to `emitted_at` today, and only a delivery stored before
 2026-11-03 that GetSales sends again goes without it. The payload is a short projection of the
 record, not the whole record: `messages.received` carries the message sid, its
-`conversation_sid`, `channel`, `kind`, `provider_message_sid` and `created_at`, and never the
+`conversation_sid`, `channel`, `kind`, `provider_message_sid` and `created_at`, the person the
+thread is with (`person_sid`) and its sender profile (`sender_profile_sid`), and never the
 text. For the words of a reply, look the message up by its sid with the `search_messages` call
 of the GetSales API. `webhook_log_sid` is the key to drop duplicates on: a retry from GetSales
 sends the same envelope again.
@@ -139,16 +145,18 @@ when it was empty.
 | `data-sources.failed`, `data-sources.paused` | `sid`, `status_reason`, `updated_at` | `status_reason` |
 | `data-sources.deleted` | `sid`, `deleted_at`, `deleted_by`, `discarded_pending_count` | `deleted_by` |
 | `playtable-runs.finished` | `sid`, `playtable_sid`, `type`, `file_url`, `finished_at`, `total_jobs`, `failed_jobs` | `file_url` |
-| `playtable-runs.cancelled` | `sid`, `playtable_sid`, `type`, `finished_at`, `reason`, `spent_credits` | |
+| `playtable-runs.cancelled` | `sid`, `playtable_sid`, `type`, `finished_at`, `reason`, `spent_usd` | |
 | `workflows.published` | `sid`, `published_version_sid`, `version`, `previous_version_sid`, `steps_count` | `previous_version_sid` |
 | `workflow-records.entered` | `event`, `sid`, `workflow_sid`, `people_sid`, `workflow_version_sid`, `entered_via_source_sid`, `sender_profile_sid`, `created_by`, `created_at`, `trace_id` | `entered_via_source_sid`, `sender_profile_sid`, `trace_id` |
 | `workflow-records.completed`, `workflow-records.exited` | `event`, `sid`, `workflow_sid`, `people_sid`, `status`, `finished_at`, `trace_id` | `trace_id` |
 | `workflow-records.failed` | `event`, `sid`, `workflow_sid`, `people_sid`, `status`, `finished_at`, `trace_id`, `error_code`, `error_message` | `trace_id`, `error_code`, `error_message` |
 | `workflow-records.paused` | `event`, `sid`, `workflow_sid`, `people_sid`, `status`, `pause_kind`, `reason`, `trace_id` | `reason`, `trace_id` |
 | `workflow-records.resumed` | `event`, `sid`, `workflow_sid`, `people_sid`, `resumed_from`, `reason`, `trace_id` | `reason`, `trace_id` |
-| `messages.sent` | `sid`, `conversation_sid`, `channel`, `kind`, `author`, `approved_by_user_sid`, `workflow_task_sid`, `sent_at` | `approved_by_user_sid`, `workflow_task_sid` |
-| `messages.received` | `sid`, `conversation_sid`, `channel`, `kind`, `provider_message_sid`, `created_at` | |
-| `messages.bounced` | `sid`, `conversation_sid`, `bounced_at` | |
+| `linkedin-connection-requests.sent` | `sid`, `people_sid`, `sender_profile_sid`, `workflow_sid`, `workflow_record_sid`, `workflow_step_id`, `workflow_task_sid`, `play_sid`, `note_sent`, `sent_at` | `sender_profile_sid`, `workflow_sid`, `workflow_record_sid`, `workflow_step_id`, `workflow_task_sid`, `play_sid`, `note_sent` |
+| `linkedin-connection-requests.accepted` | `sid`, `people_sid`, `sender_profile_sid`, `workflow_sid`, `workflow_record_sid`, `workflow_step_id`, `workflow_task_sid`, `note_delivered`, `accepted_at` | `sender_profile_sid`, `workflow_sid`, `workflow_record_sid`, `workflow_step_id`, `workflow_task_sid`, `note_delivered` |
+| `messages.sent` | `sid`, `conversation_sid`, `channel`, `kind`, `author`, `approved_by_user_sid`, `workflow_task_sid`, `sent_at`, `person_sid`, `sender_profile_sid` | `approved_by_user_sid`, `workflow_task_sid`, `person_sid`, `sender_profile_sid` |
+| `messages.received` | `sid`, `conversation_sid`, `channel`, `kind`, `provider_message_sid`, `created_at`, `person_sid`, `sender_profile_sid` | `person_sid`, `sender_profile_sid` |
+| `messages.bounced` | `sid`, `conversation_sid`, `bounced_at`, `person_sid`, `sender_profile_sid` | `person_sid`, `sender_profile_sid` |
 | `conversations.created` | `sid`, `origin`, `channels`, `sender_profile_sid`, `created_by`, `created_at` | `sender_profile_sid` |
 | `conversations.state-changed` | `sid`, `state`, `previous_state`, `snoozed_until` | `snoozed_until` |
 | `conversations.scenario-changed` | `sid`, `scenario_key`, `confidence`, `run_sid` | `scenario_key` |
@@ -161,7 +169,8 @@ when it was empty.
 | `sender-profiles.created` | `sid`, `name`, `linkedin_account_sid`, `email_account_sid`, `created_by`, `created_at` | `linkedin_account_sid`, `email_account_sid` |
 | `sender-profiles.deleted` | `sid`, `deleted_by`, `deleted_at` | `deleted_by` |
 | `sender-profiles.health-changed` | `sid`, `linkedin_status`, `linkedin_status_reason` | `linkedin_status_reason` |
-| `agents.mode-changed` | `sid`, `mode`, `previous_mode` | |
+| `sender-profiles.limit-reached` | `sid`, `linkedin_account_sid`, `limit_type`, `status`, `cause`, `done_today_count`, `daily_limit`, `hold_till`, `linkedin_quota_hit_till`, `reached_at` | `linkedin_account_sid`, `status`, `cause`, `done_today_count`, `daily_limit`, `hold_till`, `linkedin_quota_hit_till`, `reached_at` |
+| `sender-profiles.limit-released` | `sid`, `linkedin_account_sid`, `limit_type`, `status`, `released_via`, `released_at` | `linkedin_account_sid`, `status`, `released_via`, `released_at` |
 | `signals.website-visited` | `session_sid`, `site_domain`, `entry_path`, `key_pages`, `forms`, `attribution`, `pageviews_count`, `engaged_seconds`, `person_sid`, `company_sid`, `live` | `person_sid`, `company_sid` |
 | `website-sites.broken` | `sid`, `domain`, `verified_at`, `last_hit_at`, `created_by`, `status`, `broken_reason`, `last_check_at` | `verified_at`, `last_hit_at`, `broken_reason`, `last_check_at` |
 | `website-sites.recovered` | `sid`, `domain`, `verified_at`, `last_hit_at`, `created_by`, `status` | `verified_at`, `last_hit_at` |
@@ -290,8 +299,8 @@ key.
 A sender profile is the identity your team sends as, with its LinkedIn account and its mailboxes.
 GetSales stamps a sender profile on the events of the sender profile itself and on the
 messages, conversations and tasks of its threads, so a narrowed subscription receives those
-and nothing else. It never gets a website visit, a table, import or workflow event, a change of
-the AI SDR's mode, `webhooks.failed` or a task without a thread. With the flag and no
+and nothing else. It never gets a website visit, a table, import or workflow event,
+`webhooks.failed` or a task without a thread. With the flag and no
 `--events`, the command asks for the four defaults a sender profile carries, all but
 `signals.website-visited`. It refuses the flag next to an event outside the `messages`,
 `conversations`, `tasks` and `sender-profiles` families.

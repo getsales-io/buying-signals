@@ -86,6 +86,26 @@
         "created_at": {
           "type": "string",
           "description": "When it was written: ISO 8601 in UTC to the second, e.g. 2026-11-03T10:15:30+00:00."
+        },
+        "person_sid": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 18,
+          "maxLength": 18,
+          "pattern": "^cr_pp_",
+          "description": "The person the thread is with (cr_pp_...); null while the thread is linked to none (a first inbound can land before its person is linked: conversations.person-linked follows)."
+        },
+        "sender_profile_sid": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 18,
+          "maxLength": 18,
+          "pattern": "^ub_sp_",
+          "description": "The sender profile the thread is on (ub_sp_...); null when there is none."
         }
       },
       "required": [
@@ -95,7 +115,9 @@
         "channel",
         "kind",
         "provider_message_sid",
-        "created_at"
+        "created_at",
+        "person_sid",
+        "sender_profile_sid"
       ]
     }
   },

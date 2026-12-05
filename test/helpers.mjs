@@ -5,8 +5,8 @@ export const SECRET = "0123456789abcdef0123456789abcdef";
 
 /**
  * A messages.received delivery with every key the GetSales producer sends for it
- * (MessageReceivedEvent: ids, channel, kind and a time, never the text), and a delivery
- * sid in the contract's wh_lg_ form.
+ * (MessageReceivedEvent: ids, channel, kind, a time, the thread's person and sender
+ * profile, never the text), and a delivery sid in the contract's wh_lg_ form.
  */
 export function envelope(overrides = {}) {
   return {
@@ -23,6 +23,8 @@ export function envelope(overrides = {}) {
       kind: "email",
       provider_message_sid: "em_ms_Wd5tY8uP2kL6",
       created_at: "2026-11-01T09:12:41+00:00",
+      person_sid: "cr_pp_Tq4wE8rY2uI6",
+      sender_profile_sid: "ub_sp_Ab12Cd34Ef56",
     },
     ...overrides,
   };

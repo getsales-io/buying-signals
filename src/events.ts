@@ -18,6 +18,8 @@ export const EVENT_SUMMARIES: Record<GetSalesEventType, string> = {
   "workflow-records.exited": "A person left a workflow, removed or by a rule.",
   "workflow-records.paused": "A person's journey through a workflow was paused.",
   "workflow-records.resumed": "A person's journey through a workflow resumed, after a pause or a failure.",
+  "linkedin-connection-requests.sent": "A connection request went from a sender profile to a person.",
+  "linkedin-connection-requests.accepted": "A person accepted a sender profile's connection request.",
   "messages.sent": "A message from your workspace went out.",
   "messages.received": "A new inbound message came in, such as a reply to your outreach.",
   "messages.bounced": "An email bounced.",
@@ -33,7 +35,8 @@ export const EVENT_SUMMARIES: Record<GetSalesEventType, string> = {
   "sender-profiles.created": "A sender profile was created.",
   "sender-profiles.deleted": "A sender profile was deleted.",
   "sender-profiles.health-changed": "The status of a sender profile's LinkedIn account changed.",
-  "agents.mode-changed": "The mode of one of your AI SDR agents changed.",
+  "sender-profiles.limit-reached": "A sending limit of a sender profile's LinkedIn account was reached.",
+  "sender-profiles.limit-released": "A sending limit of a sender profile's LinkedIn account opened again.",
   "signals.website-visited": "A visit to your website was matched to a person or a company in your workspace.",
   "website-sites.broken": "The tracking script on one of your sites stopped reporting.",
   "website-sites.recovered": "The tracking script on one of your sites reports again.",
@@ -58,8 +61,8 @@ export const BUYING_SIGNAL_EVENTS = [
  * subscription narrowed with filters.account_sid can receive. As the contract's
  * filters.account_sid says, they are the events of the sender profile itself and the
  * messages, conversations and tasks of its threads (a task without a thread carries none).
- * Every other event (tables, imports, workflows, website visits, the AI SDR's mode,
- * webhooks.failed) carries no sid to match, and a narrowed subscription never gets it.
+ * Every other event (tables, imports, workflows, website visits, webhooks.failed) carries
+ * no sid to match, and a narrowed subscription never gets it.
  * createWebhook refuses account_sid next to any of those. In catalog order.
  */
 export const ACCOUNT_SCOPED_EVENTS = [

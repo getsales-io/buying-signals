@@ -81,6 +81,19 @@
       ]
     },
     {
+      "family": "linkedin-connection-requests",
+      "events": [
+        {
+          "type": "linkedin-connection-requests.sent",
+          "schema": "linkedin-connection-requests/linkedin-connection-requests.sent.schema.json"
+        },
+        {
+          "type": "linkedin-connection-requests.accepted",
+          "schema": "linkedin-connection-requests/linkedin-connection-requests.accepted.schema.json"
+        }
+      ]
+    },
+    {
       "family": "messages",
       "events": [
         {
@@ -157,15 +170,14 @@
         {
           "type": "sender-profiles.health-changed",
           "schema": "sender-profiles/sender-profiles.health-changed.schema.json"
-        }
-      ]
-    },
-    {
-      "family": "agents",
-      "events": [
+        },
         {
-          "type": "agents.mode-changed",
-          "schema": "agents/agents.mode-changed.schema.json"
+          "type": "sender-profiles.limit-reached",
+          "schema": "sender-profiles/sender-profiles.limit-reached.schema.json"
+        },
+        {
+          "type": "sender-profiles.limit-released",
+          "schema": "sender-profiles/sender-profiles.limit-released.schema.json"
         }
       ]
     },

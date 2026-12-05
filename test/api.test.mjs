@@ -68,6 +68,8 @@ test("create_webhook narrows to a sender profile only for the events GetSales st
     "sender-profiles.created",
     "sender-profiles.deleted",
     "sender-profiles.health-changed",
+    "sender-profiles.limit-reached",
+    "sender-profiles.limit-released",
   ]);
   const { fetch, calls } = mockFetch([CREATED]);
   const options = { apiKey: KEY, fetch };
@@ -81,9 +83,9 @@ test("create_webhook narrows to a sender profile only for the events GetSales st
     filters: { account_sid: "ub_sp_Ab12Cd34Ef56" },
   });
 
-  // Visits, tables, workflows, the AI SDR's mode and webhooks.failed carry no sender profile: narrowed, they would never arrive.
+  // Visits, tables, workflows and webhooks.failed carry no sender profile: narrowed, they would never arrive.
   const input = { name: "x", target_url: "https://receiver.example/in", account_sid: "ub_sp_Ab12Cd34Ef56" };
-  for (const events of [["signals.website-visited"], ["agents.mode-changed"], ["messages.received", "workflow-records.entered"], ["webhooks.failed"], [...BUYING_SIGNAL_EVENTS]]) {
+  for (const events of [["signals.website-visited"], ["playtable-runs.finished"], ["messages.received", "workflow-records.entered"], ["webhooks.failed"], [...BUYING_SIGNAL_EVENTS]]) {
     await assert.rejects(
       createWebhook(options, { ...input, events }),
       (error) => error instanceof InvalidInputError && /only on the messages, conversations, tasks and sender-profiles events .*never receive/.test(error.message),
@@ -234,6 +236,6 @@ test("the events command lists the whole catalog", async () => {
   const run = io({}, undefined);
   assert.equal(await runCli(["events"], run.io), 0);
   const listed = run.out.filter((line) => line.startsWith("  "));
-  assert.equal(listed.length, 33);
+  assert.equal(listed.length, 36);
   assert.equal(listed.filter((line) => line.startsWith("  *")).length, 5);
 });

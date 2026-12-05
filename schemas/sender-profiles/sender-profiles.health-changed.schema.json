@@ -70,7 +70,7 @@
             "string",
             "null"
           ],
-          "description": "The reason behind a status other than active, up to 255 characters."
+          "description": "The reason behind a status other than active, up to 255 characters; null on active."
         }
       },
       "required": [
@@ -78,7 +78,8 @@
         "team_sid",
         "linkedin_status",
         "linkedin_status_reason"
-      ]
+      ],
+      "description": "Sent on every change of the LinkedIn channel's status or of its reason, in either direction and for all five statuses, stalled and stopped included: a new reason under the same status sends it too. It carries the new status and reason only, never the previous ones. A logout is heard when the account's browser next opens LinkedIn, at its next sync or action, and not while the browser is stopped. A mailbox's state never sends it."
     }
   },
   "required": [

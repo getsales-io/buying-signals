@@ -79,9 +79,9 @@
           "type": "string",
           "description": "Why: user, budget_exhausted, allowance_exhausted, wait_timeout or batch_missing."
         },
-        "spent_credits": {
+        "spent_usd": {
           "type": "number",
-          "description": "Credits the run had spent before it stopped."
+          "description": "What the run had spent before it stopped, in US dollars."
         }
       },
       "required": [
@@ -91,7 +91,7 @@
         "type",
         "finished_at",
         "reason",
-        "spent_credits"
+        "spent_usd"
       ]
     }
   },
